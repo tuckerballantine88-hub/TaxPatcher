@@ -1,0 +1,28 @@
+# Build outputs
+/target/
+/bin/
+/obj/
+/desktop/**/bin/
+/desktop/**/obj/
+*.pdb
+*.ilk
+*.dll.tmp
+
+# Installer staging
+/installer/staging/
+/installer/out/
+*.exe
+!installer/**/*.nsi
+
+# Local data and test artefacts
+*.taxpatch.local
+/benchmarks/runs/*.local.json
+.vs/
+.vscode/
+.idea/
+*.user
+
+# OS noise
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="TaxPatcher">
+  <title>TaxPatcher</title>
+  <!-- Original mark: a crimson T carrying a lightning bolt. No existing company's logo is reproduced. -->
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4F4F5" />
+      <stop offset="0.55" stop-color="#D7D7DB" />
+      <stop offset="1" stop-color="#9A9AA2" />
+    </linearGradient>
+    <linearGradient id="blood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E22C49" />
+      <stop offset="1" stop-color="#B91C35" />
+    </linearGradient>
+  </defs>
+
+  <rect width="128" height="128" rx="24" fill="#0B0B0D" />
+  <rect x="1" y="1" width="126" height="126" rx="23" fill="none" stroke="#19191D" stroke-width="2" />
+
+  <!-- The T: heavy stem, capped bar, cut for the bolt. -->
+  <path d="M26 30 L102 30 L102 44 L84 44 L84 104 L44 104 L44 44 L26 44 Z" fill="url(#steel)" />
+
+  <!-- The bolt: performance, cutting through the stem. -->
+  <path d="M74 22 L46 68 L60 68 L54 108 L88 56 L72 56 Z" fill="url(#blood)"
+        stroke="#0B0B0D" stroke-width="4" stroke-linejoin="round" />
+
+  <!-- Ground line: the hardware the mark sits on. -->
+  <rect x="26" y="112" width="76" height="4" rx="2" fill="#B91C35" opacity="0.85" />
+</svg>

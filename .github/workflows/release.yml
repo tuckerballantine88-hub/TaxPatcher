@@ -1,0 +1,85 @@
+name: release
+
+# Stable releases are drafted for review, never published automatically by a passing build.
+# Configure the `release` environment with required reviewers before using this workflow.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build (for example v1.0.0)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install NSIS
+        run: choco install nsis --no-progress -y
+
+      - name: Test
+        run: cargo test --all-targets
+
+      - name: Stage
+        shell: pwsh
+        run: |
+          cargo build --release --bin taxpatch
+          dotnet publish desktop/TaxPatcher.Desktop/TaxPatcher.Desktop.csproj -c Release -r win-x64 --self-contained true -o installer/staging
+          Copy-Item target/release/taxpatch.exe installer/staging/
+          Copy-Item compatibility/compat.json installer/staging/
+          Copy-Item LICENSE installer/staging/LICENSE.txt
+          Copy-Item THIRD_PARTY_NOTICES.md installer/staging/
+
+      - name: Build installer
+        run: makensis installer/TaxPatcher.nsi
+
+      - name: Checksums and source archive
+        shell: pwsh
+        run: |
+          $setup = "installer/out/TaxPatcher_Setup.exe"
+          if (-not (Test-Path $setup)) { throw "installer was not produced" }
+          $lines = @(
+            ("{0}  TaxPatcher_Setup.exe" -f (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower())
+          )
+          $lines | Set-Content installer/out/SHA256SUMS.txt
+          git archive --format zip --output installer/out/TaxPatcher-source.zip HEAD
+          $srcHash = (Get-FileHash installer/out/TaxPatcher-source.zip -Algorithm SHA256).Hash.ToLower()
+          " $srcHash  TaxPatcher-source.zip".TrimStart() | Add-Content installer/out/SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-artifacts
+          path: |
+            installer/out/TaxPatcher_Setup.exe
+            installer/out/TaxPatcher-source.zip
+            installer/out/SHA256SUMS.txt
+            docs/known-limitations.md
+          if-no-files-found: error
+
+      - name: Draft GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          gh release create $tag installer/out/TaxPatcher_Setup.exe installer/out/TaxPatcher-source.zip installer/out/SHA256SUMS.txt `
+            --draft --title "TaxPatcher $tag" --notes-file docs/release-notes.md

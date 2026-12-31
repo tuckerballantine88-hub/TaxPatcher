@@ -1,0 +1,130 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: core (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # Formatting and lint are advisory while the first formatted baseline is established;
+      # tests and builds are blocking.
+      - name: Format
+        continue-on-error: true
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        continue-on-error: true
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --all-targets --verbose
+
+      - name: Reference harness self-check
+        run: cargo run --bin taxpatch -- self-check
+
+      - name: Validate bundled compatibility database
+        run: cargo run --bin taxpatch -- compat cyberpunk-2077 --build 2.2
+
+  desktop:
+    name: desktop (windows)
+    runs-on: windows-latest
+    needs: core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build core
+        run: cargo build --release --bin taxpatch
+
+      - name: Build desktop application
+        run: dotnet build desktop/TaxPatcher.Desktop/TaxPatcher.Desktop.csproj -c Release
+
+      - name: Upload core harness
+        uses: actions/upload-artifact@v4
+        with:
+          name: taxpatch-core-windows
+          path: target/release/taxpatch.exe
+          if-no-files-found: error
+
+  installer:
+    name: installer (windows)
+    runs-on: windows-latest
+    needs: desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install NSIS
+        run: choco install nsis --no-progress -y
+
+      - name: Stage release payload
+        shell: pwsh
+        run: |
+          cargo build --release --bin taxpatch
+          dotnet publish desktop/TaxPatcher.Desktop/TaxPatcher.Desktop.csproj -c Release -r win-x64 --self-contained true -o installer/staging
+          Copy-Item target/release/taxpatch.exe installer/staging/
+          Copy-Item compatibility/compat.json installer/staging/
+
+      - name: Build installer
+        run: makensis installer/TaxPatcher.nsi
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $path = "installer/out/TaxPatcher_Setup.exe"
+          if (-not (Test-Path $path)) { throw "installer was not produced" }
+          $hash = (Get-FileHash $path -Algorithm SHA256).Hash.ToLower()
+          "$hash  TaxPatcher_Setup.exe" | Set-Content installer/out/SHA256SUMS.txt
+          Get-Content installer/out/SHA256SUMS.txt
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: TaxPatcher_Setup
+          path: |
+            installer/out/TaxPatcher_Setup.exe
+            installer/out/SHA256SUMS.txt
+          if-no-files-found: error

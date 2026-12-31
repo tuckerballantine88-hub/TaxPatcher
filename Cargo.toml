@@ -1,0 +1,29 @@
+[package]
+name = "taxpatcher-core"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.82"
+license = "Apache-2.0"
+description = "TaxPatcher core engine: hardware-adaptive, reversible, offline game optimization"
+repository = "https://github.com/tuckerballantine88-hub/TaxPatcher"
+readme = "README.md"
+
+[lib]
+name = "taxpatcher_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "taxpatch"
+path = "src/bin/taxpatch.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0" }
+sha2 = "0.10"
+thiserror = "2.0"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

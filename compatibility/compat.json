@@ -1,0 +1,213 @@
+{
+  "format_version": 1,
+  "updated": "2026-09-04",
+  "source": "bundled",
+  "games": [
+    {
+      "id": "cyberpunk-2077",
+      "title": "Cyberpunk 2077",
+      "store": "steam",
+      "builds": ["*"],
+      "classification": "generic",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {
+        "min_dedicated_vram_mb": 6144,
+        "min_system_ram_mb": 12288,
+        "required_features": ["avx2"]
+      },
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": true,
+      "monitoring_allowed": true,
+      "notes": [
+        "No verified game-specific adapter exists yet: only generic system and driver guidance is permitted.",
+        "Add a reviewed record with evidence and a documented configuration layout to enable game-specific changes."
+      ]
+    },
+    {
+      "id": "hogwarts-legacy",
+      "title": "Hogwarts Legacy",
+      "store": "steam",
+      "builds": ["*"],
+      "classification": "generic",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {
+        "min_dedicated_vram_mb": 6144,
+        "min_system_ram_mb": 16384
+      },
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": true,
+      "monitoring_allowed": true,
+      "notes": ["Research priority; no verified adapter."]
+    },
+    {
+      "id": "red-dead-redemption-2",
+      "title": "Red Dead Redemption 2",
+      "store": "steam",
+      "builds": ["*"],
+      "classification": "generic",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {
+        "min_dedicated_vram_mb": 4096,
+        "min_system_ram_mb": 12288,
+        "required_features": ["avx2"]
+      },
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": true,
+      "monitoring_allowed": true,
+      "notes": ["Research priority; no verified adapter."]
+    },
+    {
+      "id": "starfield",
+      "title": "Starfield",
+      "store": "steam",
+      "builds": ["*"],
+      "classification": "generic",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {
+        "min_dedicated_vram_mb": 8192,
+        "min_system_ram_mb": 16384,
+        "required_features": ["avx2"]
+      },
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": true,
+      "monitoring_allowed": true,
+      "notes": ["Research priority; no verified adapter."]
+    },
+    {
+      "id": "ea-sports-fc-25",
+      "title": "EA SPORTS FC 25",
+      "store": "steam",
+      "builds": ["*"],
+      "classification": "restricted",
+      "anticheat": "EA anti-cheat",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {},
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": false,
+      "monitoring_allowed": false,
+      "notes": [
+        "Anti-cheat protected. Game-specific changes are withheld until an adapter and evidence are reviewed; only general system guidance is offered."
+      ]
+    },
+    {
+      "id": "madden-nfl-27",
+      "title": "Madden NFL 27",
+      "store": "ea_app",
+      "builds": ["*"],
+      "classification": "restricted",
+      "anticheat": "EA anti-cheat",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {},
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": false,
+      "monitoring_allowed": false,
+      "notes": [
+        "Research priority. Availability and technical support were not established when this database was written, so nothing is claimed."
+      ]
+    },
+    {
+      "id": "nba-2k26",
+      "title": "NBA 2K26",
+      "store": "steam",
+      "builds": ["*"],
+      "classification": "restricted",
+      "anticheat": "unknown",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {},
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": false,
+      "monitoring_allowed": false,
+      "notes": ["Research priority; unclear protection status, so treated as restricted."]
+    },
+    {
+      "id": "fortnite",
+      "title": "Fortnite",
+      "store": "epic",
+      "builds": ["*"],
+      "classification": "restricted",
+      "anticheat": "Easy Anti-Cheat / BattlEye",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {},
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": false,
+      "monitoring_allowed": false,
+      "notes": ["Competitive title with anti-cheat protection: no game-specific optimization is authorized."]
+    },
+    {
+      "id": "call-of-duty",
+      "title": "Call of Duty",
+      "store": "battlenet",
+      "builds": ["*"],
+      "classification": "restricted",
+      "anticheat": "Ricochet / Ricochet Anti-Cheat",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {},
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": false,
+      "monitoring_allowed": false,
+      "notes": ["Competitive title with anti-cheat protection: no game-specific optimization is authorized."]
+    },
+    {
+      "id": "apex-legends",
+      "title": "Apex Legends",
+      "store": "steam",
+      "builds": ["*"],
+      "classification": "restricted",
+      "anticheat": "Easy Anti-Cheat",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {},
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": false,
+      "monitoring_allowed": false,
+      "notes": ["Competitive title with anti-cheat protection: no game-specific optimization is authorized."]
+    },
+    {
+      "id": "rog-ally",
+      "title": "ASUS ROG Ally (hardware reference)",
+      "store": "manual",
+      "builds": ["*"],
+      "classification": "restricted",
+      "config": null,
+      "settings": [],
+      "evidence": [],
+      "requirements": {},
+      "capture_allowed": false,
+      "overlay_allowed": false,
+      "benchmark_allowed": false,
+      "monitoring_allowed": false,
+      "notes": [
+        "Handheld devices are described here as research priorities only. Device-specific power behaviour requires on-device measurement before any profile is published."
+      ]
+    }
+  ]
+}

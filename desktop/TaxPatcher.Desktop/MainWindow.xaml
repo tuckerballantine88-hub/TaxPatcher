@@ -1,0 +1,376 @@
+<Window x:Class="TaxPatcher.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TaxPatcher" Width="1180" Height="780" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource ObsidianBrush}" Foreground="{StaticResource PlatinumBrush}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="264" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Navigation rail -->
+        <Border Grid.Column="0" Background="{StaticResource GraphiteBrush}"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="20,22,20,20">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Width="34" Height="34" Stretch="Uniform" Fill="{StaticResource CrimsonBrush}"
+                              Data="M 18 2 L 2 34 L 15 34 L 12 62 L 34 26 L 20 26 Z" />
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="TaxPatcher" FontSize="17" FontWeight="SemiBold" />
+                            <TextBlock Text="Built for the hardware you have." Style="{StaticResource SubtitleText}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="20,12,20,18">
+                    <TextBlock x:Name="CoreStatus" Text="Core: checking…" Style="{StaticResource SubtitleText}" />
+                    <TextBlock Text="v1.0.0 Genesis · Apache-2.0" Style="{StaticResource SubtitleText}"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel x:Name="NavPanel" Margin="0,4,0,0">
+                    <Button x:Name="NavDashboard" Content="Dashboard" Style="{StaticResource NavButtonActive}" Tag="0" Click="Nav_Click" />
+                    <Button x:Name="NavLibrary" Content="Game Library" Style="{StaticResource NavButton}" Tag="1" Click="Nav_Click" />
+                    <Button x:Name="NavOptimizer" Content="Optimizer" Style="{StaticResource NavButton}" Tag="2" Click="Nav_Click" />
+                    <Button x:Name="NavTaxScale" Content="TaxScale" Style="{StaticResource NavButton}" Tag="3" Click="Nav_Click" />
+                    <Button x:Name="NavBenchmarks" Content="Benchmarks" Style="{StaticResource NavButton}" Tag="4" Click="Nav_Click" />
+                    <Button x:Name="NavVault" Content="Patch Vault" Style="{StaticResource NavButton}" Tag="5" Click="Nav_Click" />
+                    <Button x:Name="NavLab" Content="TaxLab" Style="{StaticResource NavButton}" Tag="6" Click="Nav_Click" />
+                    <Button x:Name="NavSettings" Content="Settings" Style="{StaticResource NavButton}" Tag="7" Click="Nav_Click" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Content -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Padding="28,20,28,12">
+                <StackPanel>
+                    <TextBlock x:Name="ViewTitle" Text="Dashboard" Style="{StaticResource TitleText}" />
+                    <TextBlock x:Name="ViewSubtitle" Style="{StaticResource SubtitleText}" Margin="0,2,0,0"
+                               Text="What this computer is, and what TaxPatcher can establish about it." />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="28,0,28,24">
+                <Grid x:Name="PanelsHost">
+
+                    <!-- Dashboard -->
+                    <StackPanel x:Name="PanelDashboard">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Detected hardware" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                    <Button Grid.Column="1" Content="Rescan" Style="{StaticResource SecondaryButton}"
+                                            Click="Rescan_Click" />
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="System" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="HwOs" Text="—" />
+                                    <TextBlock Grid.Row="1" Text="Processor" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="HwCpu" Text="—" />
+                                    <TextBlock Grid.Row="2" Text="Graphics" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="HwGpu" Text="—" />
+                                    <TextBlock Grid.Row="3" Text="Memory" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" x:Name="HwRam" Text="—" />
+                                    <TextBlock Grid.Row="4" Text="Display" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Grid.Row="4" Grid.Column="1" x:Name="HwDisplay" Text="—" />
+                                    <TextBlock Grid.Row="5" Text="Device class" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Grid.Row="5" Grid.Column="1" x:Name="HwClass" Text="—" />
+                                    <TextBlock Grid.Row="6" Text="Power" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Grid.Row="6" Grid.Column="1" x:Name="HwPower" Text="—" />
+                                    <TextBlock Grid.Row="7" Text="Sensors" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Grid.Row="7" Grid.Column="1" x:Name="HwSensors" Text="—" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="What was established, and how" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <ItemsControl x:Name="HwProvenance">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Style="{StaticResource SubtitleText}" Margin="0,1" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="HwWarnings" Style="{StaticResource SubtitleText}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Assessment" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="HwAssessment" Text="Select a game in Game Library, then open the Optimizer for a plan." />
+                                <TextBlock Text="Readings this device does not expose are shown as unavailable. TaxPatcher never substitutes a plausible number."
+                                           Style="{StaticResource SubtitleText}" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Game Library -->
+                    <StackPanel x:Name="PanelLibrary" Visibility="Collapsed">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Installed games" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                    <Button Grid.Column="1" Content="Discover" Style="{StaticResource SecondaryButton}"
+                                            Click="DiscoverGames_Click" />
+                                </Grid>
+                                <DataGrid x:Name="GamesGrid" Height="260" IsReadOnly="True"
+                                          SelectionChanged="GamesGrid_SelectionChanged">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="2*" />
+                                        <DataGridTextColumn Header="Store" Binding="{Binding Store}" Width="80" />
+                                        <DataGridTextColumn Header="Build" Binding="{Binding Build}" Width="100" />
+                                        <DataGridTextColumn Header="Compatibility" Binding="{Binding CompatLabel}" Width="140" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock x:Name="LibraryNote" Style="{StaticResource SubtitleText}" Margin="0,10,0,0"
+                                           Text="Discovery reads local launcher manifests. GOG, EA App, Ubisoft Connect, Battle.net and Xbox are not implemented; add those titles manually in the Optimizer." />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Selected game" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="SelectedGameDetail" Text="Nothing selected." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Optimizer -->
+                    <StackPanel x:Name="PanelOptimizer" Visibility="Collapsed">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Build a plan" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="110" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition /><RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="Compatibility id" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="OptGameId" Margin="0,0,10,10" Text="cyberpunk-2077" />
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="e.g. cyberpunk-2077" Style="{StaticResource SubtitleText}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="1" Text="Build" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="OptBuild" Margin="0,0,10,0" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="from discovery" Style="{StaticResource SubtitleText}" VerticalAlignment="Center" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <TextBlock Text="Preset" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <ComboBox x:Name="OptPreset" Width="150" SelectedIndex="1">
+                                        <ComboBoxItem Content="Automatic" />
+                                        <ComboBoxItem Content="Balanced" />
+                                        <ComboBoxItem Content="Low-Spec" />
+                                        <ComboBoxItem Content="Potato" />
+                                        <ComboBoxItem Content="Survival" />
+                                        <ComboBoxItem Content="Advanced Custom" />
+                                    </ComboBox>
+                                    <TextBlock Text="Target FPS" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="20,0,8,0" />
+                                    <TextBox x:Name="OptTarget" Width="70" Text="60" />
+                                    <Button Content="Generate plan" Style="{StaticResource PrimaryButton}" Margin="20,0,0,0"
+                                            Click="GeneratePlan_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="OptMessage" Style="{StaticResource SubtitleText}" Margin="0,12,0,0" />
+                                <TextBlock x:Name="OptDigest" Style="{StaticResource SubtitleText}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Proposed changes — approve each one" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <DataGrid x:Name="PlanGrid" Height="240" CanUserAddRows="False">
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="Apply" Binding="{Binding IsApproved, Mode=TwoWay}" Width="56" />
+                                        <DataGridTextColumn Header="Setting" Binding="{Binding Setting}" Width="130" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Current" Binding="{Binding Before}" Width="80" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Proposed" Binding="{Binding After}" Width="90" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="*" IsReadOnly="True" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Apply approved changes" Style="{StaticResource PrimaryButton}"
+                                            Click="ApplyPlan_Click" />
+                                    <Button Content="Select all" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
+                                            Click="SelectAllPlan_Click" />
+                                </StackPanel>
+                                <TextBlock Text="Applying needs the exact digest above plus explicit approval, and rewrites only documented configuration keys. Every change is journaled with a verified backup."
+                                           Style="{StaticResource SubtitleText}" Margin="0,10,0,0" />
+                                <TextBox x:Name="OptOutput" Height="120" Margin="0,12,0,0" IsReadOnly="True"
+                                         AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- TaxScale -->
+                    <StackPanel x:Name="PanelTaxScale" Visibility="Collapsed">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Not available in this build" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{StaticResource WarningBrush}" />
+                                <TextBlock Margin="0,8,0,0"
+                                           Text="TaxScale external spatial upscaling is specified in docs/architecture.md and is not implemented. This panel does not pretend otherwise: no control here changes anything." />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Order of implementation" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <TextBlock Text="1. Configure upscaling a game already supports (DLSS, FSR, XeSS) through its own documented settings." />
+                                <TextBlock Text="2. Report driver-level scaling as guidance only, unless a documented interface exists." />
+                                <TextBlock Text="3. External spatial upscaling: Windows.Graphics.Capture into GPU-resident textures, an HLSL spatial pass, DXGI flip presentation." Margin="0,4,0,0" />
+                                <TextBlock Text="External upscaling cannot help a CPU-limited game, and enlarging an already full-resolution frame saves no rendering work: the game must render lower first." Margin="0,8,0,0" Style="{StaticResource SubtitleText}" />
+                                <TextBlock Text="Generated frames are never reported as rendered frames." Margin="0,4,0,0" Style="{StaticResource SubtitleText}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Benchmarks -->
+                    <StackPanel x:Name="PanelBenchmarks" Visibility="Collapsed">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Summarise a capture" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <TextBlock Text="Choose a PresentMon CSV (permitted external monitoring) or a JSON array of frame intervals in milliseconds."
+                                           Style="{StaticResource SubtitleText}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Choose capture…" Style="{StaticResource SecondaryButton}" Click="ChooseCapture_Click" />
+                                    <TextBlock Text="Target FPS" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="20,0,8,0" />
+                                    <TextBox x:Name="BenchTarget" Width="70" Text="60" />
+                                    <Button Content="Summarise" Style="{StaticResource PrimaryButton}" Margin="16,0,0,0"
+                                            Click="Summarise_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="BenchFile" Style="{StaticResource SubtitleText}" Margin="0,10,0,0" />
+                                <TextBlock x:Name="BenchSummary" Margin="0,12,0,0" FontFamily="Consolas" />
+                                <ItemsControl x:Name="BenchChecks" Margin="0,8,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="180" />
+                                                    <ColumnDefinition Width="110" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding Colour}"
+                                                         VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Observed}" FontFamily="Consolas" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Required}" Style="{StaticResource SubtitleText}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="No screenshot comparison is recorded. Results are statistics and configuration only."
+                                           Style="{StaticResource SubtitleText}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Vault -->
+                    <StackPanel x:Name="PanelVault" Visibility="Collapsed">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Transactions" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                    <Button Grid.Column="1" Content="Refresh" Style="{StaticResource SecondaryButton}" Click="RefreshVault_Click" />
+                                </Grid>
+                                <DataGrid x:Name="VaultGrid" Height="220" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Transaction" Binding="{Binding Id}" Width="130" />
+                                        <DataGridTextColumn Header="Label" Binding="{Binding Label}" Width="*" />
+                                        <DataGridTextColumn Header="State" Binding="{Binding State}" Width="100" />
+                                        <DataGridTextColumn Header="Steps" Binding="{Binding Steps}" Width="70" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Restore selected" Style="{StaticResource SecondaryButton}" Click="RestoreSelected_Click" />
+                                    <TextBlock x:Name="VaultNote" Style="{StaticResource SubtitleText}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="A file edited after TaxPatcher wrote it is reported as a conflict and left untouched — never silently overwritten." Margin="0,10,0,0" Style="{StaticResource SubtitleText}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- TaxLab -->
+                    <StackPanel x:Name="PanelLab" Visibility="Collapsed">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Experimental laboratory — disabled" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{StaticResource WarningBrush}" />
+                                <TextBlock Margin="0,8,0,0"
+                                           Text="TaxLab research items (neural reconstruction, fusion, dynamic resolution, external frame interpolation) are not implemented and are not exposed as features. The laboratory remains disabled by default and requires a separate, explicit consent step that this build does not offer." />
+                                <TextBlock Margin="0,10,0,0" Style="{StaticResource SubtitleText}"
+                                           Text="Nothing here bypasses the safety policy: experimental paths are subject to the same enforcement and isolation requirements as stable paths." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Settings -->
+                    <StackPanel x:Name="PanelSettings" Visibility="Collapsed">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Application behaviour" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <CheckBox x:Name="ReducedMotionCheck" Content="Reduce interface animation" Margin="0,0,0,8"
+                                          Checked="ReducedMotion_Changed" Unchecked="ReducedMotion_Changed" />
+                                <TextBlock Text="Start with Windows is configured by the installer and can be turned off there; this build does not add a second startup path."
+                                           Style="{StaticResource SubtitleText}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Local data" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="DataPathText" Text="—" FontFamily="Consolas" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="Open data folder" Style="{StaticResource SecondaryButton}" Click="OpenData_Click" />
+                                    <Button Content="Storage report" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" Click="StorageReport_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="StorageText" Margin="0,10,0,0" FontFamily="Consolas" />
+                                <TextBlock Text="History, backups and journals are kept until you delete them. Nothing is sent anywhere: TaxPatcher makes no network requests."
+                                           Style="{StaticResource SubtitleText}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Privileges" Style="{StaticResource SectionText}" Margin="0,0,0,8" />
+                                <TextBlock Text="The interface runs as the invoking user. Machine-scoped operations are delegated to an approved operation broker; there is no permanently elevated service." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>
