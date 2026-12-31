@@ -32,8 +32,11 @@ VIAddVersionKey "LegalCopyright" "Apache License 2.0"
 VIAddVersionKey "FileDescription" "Hardware-adaptive gaming optimization engine"
 VIAddVersionKey "FileVersion" "1.0.0.0"
 
-!define MUI_ICON "..\assets\taxpatcher.ico"
-!define MUI_UNICON "..\assets\taxpatcher.ico"
+; Branding icons. The multi-resolution taxpatcher.ico is produced from assets/logo.svg by the
+; asset pipeline; until that file is generated the compiler falls back to the NSIS default icon.
+; Uncomment both lines once assets/taxpatcher.ico exists.
+; !define MUI_ICON "..\assets\taxpatcher.ico"
+; !define MUI_UNICON "..\assets\taxpatcher.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "TaxPatcher 1.0.0 — Genesis"
 !define MUI_WELCOMEPAGE_TEXT "Built for the hardware you have.$\r$\n$\r$\nTaxPatcher adapts supported game settings to this computer, measures the result and keeps only what is verified to help. Every change is reversible. It never connects to a network, and it never modifies game executables."
