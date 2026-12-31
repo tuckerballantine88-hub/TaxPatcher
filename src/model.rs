@@ -30,6 +30,7 @@ pub enum GpuVendor {
     Amd,
     Intel,
     Qualcomm,
+    Microsoft,
     Other,
     Unknown,
 }

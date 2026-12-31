@@ -145,7 +145,7 @@ pub fn summarize(frame_ms: &[f64], target_fps: u32) -> Result<Summary, BenchErro
 
     let severe_spikes = frame_ms
         .iter()
-        .filter(|ms| *ms > budget_ms * SEVERE_SPIKE_MULTIPLE)
+        .filter(|ms| **ms > budget_ms * SEVERE_SPIKE_MULTIPLE)
         .count();
 
     Ok(Summary {
@@ -184,7 +184,7 @@ pub fn evaluate(summary: &Summary, target_fps: u32) -> Verdict {
     let required_average = f64::from(target_fps) * REQUIRED_MEAN_FRACTION;
     let p99_limit = summary.budget_ms * P99_BUDGET_MULTIPLE;
 
-    let mut checks = vec![
+    let checks = vec![
         GateCheck {
             name: "average rendered FPS".into(),
             passed: summary.average_fps >= required_average,
