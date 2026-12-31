@@ -721,6 +721,6 @@ mod win {
     fn unused(_: PathBuf, _: u32) {
         let _ = WM_COMMAND;
         let _ = WM_APP;
-        let _ = GetCurrentProcessId();
+        let _ = unsafe { GetCurrentProcessId() };
     }
 }

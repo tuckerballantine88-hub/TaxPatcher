@@ -58,6 +58,7 @@ fn dispatch(args: &[String]) -> Cli {
         "patch" => cmd_patch(&args[1..]),
         "db" => cmd_db(&args[1..]),
         "elevate" => cmd_elevate(&args[1..]),
+        "taxscale" => cmd_taxscale(&args[1..]),
         "self-check" => cmd_self_check(),
         "version" => {
             println!(
@@ -94,6 +95,7 @@ fn print_help() {
     println!("  elevate power --scheme <guid> --plan <plan.json>");
     println!("  elevate gpu-pref --exe <path> --preference high|power|default --plan <plan.json>");
     println!("  elevate run <request.json> --approve <digest> | rollback --last | list");
+    println!("  taxscale run (--hwnd <handle> | --title <exact title>) [--filter basic|sharp] [--output WxH] [--seconds <n>]");
     println!("  self-check");
 }
 
@@ -950,4 +952,52 @@ fn launch_elevated(broker: &Path, args: &[String]) -> Result<i32, String> {
         .status()
         .map_err(|e| e.to_string())?;
     Ok(status.code().unwrap_or(1))
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// TaxScale external spatial upscaling
+// ---------------------------------------------------------------------------------------------
+
+fn cmd_taxscale(args: &[String]) -> Cli {
+    let Some(sub) = positional(args).first().copied() else {
+        return Err("taxscale needs 'run'".into());
+    };
+    if sub != "run" {
+        return Err(format!("unknown taxscale subcommand '{sub}'").into());
+    }
+    let hwnd: i64 = if let Some(value) = flag(args, "--hwnd") {
+        value.parse()?
+    } else if let Some(title) = flag(args, "--title") {
+        taxpatcher_core::upscale::find_window(title)
+            .ok_or("no open window has exactly that title")?
+    } else {
+        return Err("taxscale run needs --hwnd <handle> or --title <exact title>".into());
+    };
+    let filter = taxpatcher_core::upscale::Filter::parse(flag(args, "--filter").unwrap_or("sharp"))
+        .ok_or("--filter must be basic or sharp")?;
+    let seconds: u32 = flag(args, "--seconds").and_then(|s| s.parse().ok()).unwrap_or(120);
+    let output = match flag(args, "--output") {
+        Some(spec) => {
+            let (w, h) = spec.split_once('x').ok_or("--output must be WIDTHxHEIGHT")?;
+            Some((w.parse::<u32>()?, h.parse::<u32>()?))
+        }
+        None => None,
+    };
+
+    // TaxShield still applies: capture must be permitted for a named game's record.
+    if let Some(game_id) = flag(args, "--game") {
+        let database = db()?;
+        if let Some(record) = database.find(game_id) {
+            policy::review(Request {
+                record,
+                build: flag(args, "--build").unwrap_or("unknown"),
+                operation: Operation::StartCapture,
+                approved: true,
+            })?;
+        }
+    }
+
+    let report = taxpatcher_core::upscale::run(hwnd, output, filter, seconds)?;
+    print_json(&report, pretty(args))
 }

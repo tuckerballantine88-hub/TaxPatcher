@@ -19,6 +19,7 @@ pub mod model;
 pub mod patch;
 pub mod policy;
 pub mod scan;
+pub mod upscale;
 pub mod vault;
 
 pub const PRODUCT: &str = "TaxPatcher";
