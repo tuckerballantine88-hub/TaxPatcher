@@ -58,7 +58,7 @@ pub struct ConfigLayout {
     pub section: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct HardwareRequirements {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -71,17 +71,6 @@ pub struct HardwareRequirements {
     /// Minimum Direct3D feature level, e.g. `12_1`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_feature_level: Option<String>,
-}
-
-impl Default for HardwareRequirements {
-    fn default() -> Self {
-        HardwareRequirements {
-            min_dedicated_vram_mb: None,
-            min_system_ram_mb: None,
-            required_features: Vec::new(),
-            min_feature_level: None,
-        }
-    }
 }
 
 /// One supporting reference for a record. `verified` means a maintainer reproduced the

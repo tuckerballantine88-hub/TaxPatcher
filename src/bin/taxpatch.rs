@@ -5,7 +5,7 @@
 //! protected process.
 
 use std::error::Error;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use taxpatcher_core::bench::{self, Provenance};
 use taxpatcher_core::compat::{CompatDb, ConfigFormat, GameRecord};
