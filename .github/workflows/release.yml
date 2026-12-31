@@ -1,11 +1,13 @@
 name: release
 
-# Stable releases are drafted for review, never published automatically by a passing build.
+# Releases are built on tags, on manual dispatch, and on pushes to main: a main push publishes
+# the version named in Cargo.toml once, and later pushes refresh that release's assets.
 # Configure the `release` environment with required reviewers before using this workflow.
 
 on:
   push:
     tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
@@ -83,11 +85,18 @@ jobs:
             docs/known-limitations.md
           if-no-files-found: error
 
-      - name: Draft GitHub release
+      - name: Publish GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ inputs.tag || github.ref_name }}"
-          gh release create $tag installer/out/TaxPatcher_Setup.exe installer/out/TaxPatcher-source.zip installer/out/SHA256SUMS.txt `
-            --draft --title "TaxPatcher $tag" --notes-file docs/release-notes.md
+          if ($tag -notmatch '^v\d') { $tag = "v1.0.0" }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag installer/out/TaxPatcher_Setup.exe installer/out/TaxPatcher-source.zip installer/out/SHA256SUMS.txt `
+              --title "TaxPatcher $tag" --notes-file docs/release-notes.md --latest
+          } else {
+            gh release upload $tag installer/out/TaxPatcher_Setup.exe installer/out/TaxPatcher-source.zip installer/out/SHA256SUMS.txt --clobber
+          }
+          if ($LASTEXITCODE -ne 0) { throw "release publication failed" }

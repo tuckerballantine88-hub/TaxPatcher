@@ -7,14 +7,15 @@ this build does not do, and anything here that would block a stable release is m
 
 | # | Limitation | Status |
 | --- | --- | --- |
-| B1 | No Windows portable executable has been produced in this workspace. The Rust core and WPF project are source-complete for what they contain, but compilation and runtime behaviour on Windows have not been executed here. | CI builds it on `windows-latest`; a human must still confirm the artifact |
+| B1 | No Windows portable executable has been produced in this workspace; CI compiles and tests the core, the desktop application and the installer on `windows-latest`, but nothing built from them has been run on a physical Windows machine. | Built in CI; runtime behaviour unverified |
 | B2 | No game has been measured. The bundled database deliberately contains no verified adapters, so every real title is `Generic` or `Restricted`. Real optimization of a real game requires a reviewed record plus a measured baseline. | Requires hardware and legitimate copies of games |
 | B3 | No hardware matrix has been tested. Detection code paths (`src/scan/windows.rs`, `src/scan/dxgi.rs`) have never run on physical hardware. | Requires tester machines |
-| B4 | The elevated operation broker does not exist yet. Machine-scoped changes (power scheme, per-app GPU preference) are refused by the user-scoped path. | Design in `docs/architecture.md` |
-| B5 | External capture, overlay, upscaling and frame generation are not implemented. The TaxScale and TaxLab panels state this rather than offering controls that do nothing. | Phase 5 and 8 work |
-| B6 | Live ETW benchmarking is not implemented. Measurements are imported from a capture file (PresentMon CSV or a JSON interval array). | Needs a permitted ETW consumer |
-| B7 | Background component, tray, launch detection and automatic power profiles are not implemented. | Phase 7 work |
+| B4 | The elevated broker exists (`taxpatch-broker`, `taxpatch elevate`), but its two operations have never been executed on Windows. | Needs Windows hardware |
+| B5 | TaxScale external spatial upscaling exists for windowed games (Windows.Graphics.Capture, D3D11, embedded shader passes, flip-model presentation) but has never run against a live game; frame generation (TaxFrame) and the optional overlay are still not implemented. | Upscaling: unverified. Frame generation and overlay: not built |
+| B6 | Live ETW benchmarking exists (`taxpatch bench live`, Benchmarks panel Start/Stop) but its ETW structures have never been exercised against a running game. | Needs Windows hardware |
+| B7 | The background agent exists (`taxpatcher-agent`: tray menu, optional startup, launch detection, power state, measured idle budget) but has never been run interactively; automatic battery/plugged-in power profiles are not implemented. | Agent: unverified. Power profiles: not built |
 | B8 | No code signing certificate is available. An unsigned installer will trigger SmartScreen warnings, which must be documented and never bypassed. | Requires a certificate |
+| B9 | Database updates verify against a pinned Ed25519 key that is currently an RFC 8032 test vector whose seed is public. Generate a release key with `taxpatch db keygen` and pin its public key in `src/dbupdate.rs` before distributing signed updates. | Development key only |
 
 ## Detection gaps (non-blocking but user-visible)
 

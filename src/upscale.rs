@@ -275,10 +275,10 @@ mod win {
         let mut bicubic_ps: Option<ID3D11PixelShader> = None;
         let mut sharp_ps: Option<ID3D11PixelShader> = None;
         unsafe {
-            device.CreateVertexShader(VS_BYTES, None, Some(&mut vs)).map_err(|e| e.to_string())?;
-            device.CreatePixelShader(BASIC_BYTES, None, Some(&mut basic_ps)).map_err(|e| e.to_string())?;
-            device.CreatePixelShader(BICUBIC_BYTES, None, Some(&mut bicubic_ps)).map_err(|e| e.to_string())?;
-            device.CreatePixelShader(SHARP_BYTES, None, Some(&mut sharp_ps)).map_err(|e| e.to_string())?;
+            device.CreateVertexShader(VS_BYTES, None, &mut vs).map_err(|e| e.to_string())?;
+            device.CreatePixelShader(BASIC_BYTES, None, &mut basic_ps).map_err(|e| e.to_string())?;
+            device.CreatePixelShader(BICUBIC_BYTES, None, &mut bicubic_ps).map_err(|e| e.to_string())?;
+            device.CreatePixelShader(SHARP_BYTES, None, &mut sharp_ps).map_err(|e| e.to_string())?;
         }
         let vs = vs.ok_or("vertex shader")?;
         let basic_ps = basic_ps.ok_or("basic pixel shader")?;
@@ -298,7 +298,7 @@ mod win {
             MaxLOD: f32::MAX,
         };
         let mut sampler: Option<ID3D11SamplerState> = None;
-        unsafe { device.CreateSamplerState(&sampler_desc, Some(&mut sampler)) }.map_err(|e| e.to_string())?;
+        unsafe { device.CreateSamplerState(&sampler_desc, &mut sampler) }.map_err(|e| e.to_string())?;
         let sampler = sampler.ok_or("sampler state")?;
 
         let hwnd = create_output_window(ow as i32, oh as i32)?;
@@ -320,7 +320,7 @@ mod win {
             .map_err(|e| e.to_string())?;
         let backbuffer: ID3D11Texture2D = unsafe { swap.GetBuffer(0) }.map_err(|e| e.to_string())?;
         let mut back_rtv: Option<ID3D11RenderTargetView> = None;
-        unsafe { device.CreateRenderTargetView(&backbuffer, None, Some(&mut back_rtv)) }
+        unsafe { device.CreateRenderTargetView(&backbuffer, None, &mut back_rtv) }
             .map_err(|e| e.to_string())?;
         let back_rtv = back_rtv.ok_or("back buffer view")?;
 
@@ -340,13 +340,13 @@ mod win {
             MiscFlags: 0,
         };
         let mut intermediate: Option<ID3D11Texture2D> = None;
-        unsafe { device.CreateTexture2D(&texture_desc, None, Some(&mut intermediate)) }
+        unsafe { device.CreateTexture2D(&texture_desc, None, &mut intermediate) }
             .map_err(|e| e.to_string())?;
         let intermediate = intermediate.ok_or("intermediate target")?;
         unsafe {
-            device.CreateRenderTargetView(&intermediate, None, Some(&mut inter_rtv))
+            device.CreateRenderTargetView(&intermediate, None, &mut inter_rtv)
                 .map_err(|e| e.to_string())?;
-            device.CreateShaderResourceView(&intermediate, None, Some(&mut inter_srv))
+            device.CreateShaderResourceView(&intermediate, None, &mut inter_srv)
                 .map_err(|e| e.to_string())?;
         }
         let inter_rtv = inter_rtv.ok_or("intermediate view")?;
@@ -405,7 +405,7 @@ mod win {
 
             let frame_start = Instant::now();
             let mut frame_srv: Option<ID3D11ShaderResourceView> = None;
-            unsafe { device.CreateShaderResourceView(&texture, None, Some(&mut frame_srv)) }
+            unsafe { device.CreateShaderResourceView(&texture, None, &mut frame_srv) }
                 .map_err(|e| e.to_string())?;
             let frame_srv = frame_srv.ok_or("frame view")?;
             captured += 1;
@@ -414,23 +414,23 @@ mod win {
             unsafe {
                 context.RSSetViewports(&[viewport]);
                 context.IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-                context.VSSetShader(&vs, &[]);
-                context.PSSetSamplers(0, &[Some(sampler.clone())]);
+                context.VSSetShader(&vs, None);
+                context.PSSetSamplers(0, Some(&[Some(sampler.clone())]));
                 match filter {
                     Filter::Basic => {
                         context.OMSetRenderTargets(Some(&[Some(back_rtv.clone())]), None);
-                        context.PSSetShader(&basic_ps, &[]);
-                        context.PSSetShaderResources(0, &[Some(frame_srv)]);
+                        context.PSSetShader(&basic_ps, None);
+                        context.PSSetShaderResources(0, Some(&[Some(frame_srv)]));
                         context.Draw(3, 0);
                     }
                     Filter::Sharp => {
                         context.OMSetRenderTargets(Some(&[Some(inter_rtv.clone())]), None);
-                        context.PSSetShader(&bicubic_ps, &[]);
-                        context.PSSetShaderResources(0, &[Some(frame_srv)]);
+                        context.PSSetShader(&bicubic_ps, None);
+                        context.PSSetShaderResources(0, Some(&[Some(frame_srv)]));
                         context.Draw(3, 0);
                         context.OMSetRenderTargets(Some(&[Some(back_rtv.clone())]), None);
-                        context.PSSetShader(&sharp_ps, &[]);
-                        context.PSSetShaderResources(0, &[Some(inter_srv.clone())]);
+                        context.PSSetShader(&sharp_ps, None);
+                        context.PSSetShaderResources(0, Some(&[Some(inter_srv.clone())]));
                         context.Draw(3, 0);
                     }
                 }
