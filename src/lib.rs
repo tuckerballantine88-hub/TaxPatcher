@@ -6,9 +6,13 @@
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
+pub mod agent;
 pub mod bench;
+pub mod broker;
 pub mod compat;
+pub mod dbupdate;
 pub mod engine;
+pub mod etw;
 pub mod games;
 pub mod ini;
 pub mod model;

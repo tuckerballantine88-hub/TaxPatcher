@@ -546,6 +546,221 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---------------------------------------------------------------- live benchmark
+
+    private System.Windows.Threading.DispatcherTimer? _liveTimer;
+    private string? _liveStopFile;
+    private string? _liveProgressFile;
+
+    private async void LiveStart_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(LivePid.Text.Trim(), out var pid) || pid <= 0)
+        {
+            LiveStatus.Text = "Enter the process id of the running game.";
+            return;
+        }
+        if (!int.TryParse(LiveSeconds.Text.Trim(), out var seconds) || seconds < 1 || seconds > 3600)
+        {
+            LiveStatus.Text = "Seconds must be between 1 and 3600.";
+            return;
+        }
+        if (!_core.Available)
+        {
+            LiveStatus.Text = "taxpatch.exe was not found next to the application.";
+            return;
+        }
+
+        var dir = Path.Combine(DataDirectory, "bench");
+        Directory.CreateDirectory(dir);
+        _liveProgressFile = Path.Combine(dir, "live-progress.json");
+        _liveStopFile = Path.Combine(dir, "live-stop.flag");
+        File.Delete(_liveProgressFile);
+        File.Delete(_liveStopFile);
+
+        LiveStartButton.IsEnabled = false;
+        LiveStopButton.IsEnabled = true;
+        LiveCounter.Text = "0 intervals";
+        LiveStatus.Text = "Session running — presentation events are being read from the selected process.";
+        LiveResult.Text = string.Empty;
+
+        _liveTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(500),
+        };
+        _liveTimer.Tick += (_, _) => PollLiveProgress();
+        _liveTimer.Start();
+
+        var args = new List<string>
+        {
+            "bench", "live",
+            "--pid", pid.ToString(),
+            "--seconds", seconds.ToString(),
+            "--target", string.IsNullOrWhiteSpace(BenchTarget.Text) ? "60" : BenchTarget.Text.Trim(),
+            "--progress", _liveProgressFile,
+            "--stop-file", _liveStopFile,
+        };
+        var result = await _core.RunAsync(args.ToArray());
+        StopLiveTimer();
+        LiveStartButton.IsEnabled = true;
+        LiveStopButton.IsEnabled = false;
+        if (!result.Ok)
+        {
+            LiveStatus.Text = string.IsNullOrWhiteSpace(result.StdErr)
+                ? $"the session ended with code {result.ExitCode}"
+                : result.StdErr.Trim();
+            return;
+        }
+        try
+        {
+            using var doc = JsonDocument.Parse(result.StdOut);
+            var record = doc.RootElement.GetProperty("record");
+            var summary = record.GetProperty("summary");
+            LiveStatus.Text = "Session finished. The run is stored with measured provenance.";
+            LiveResult.Text =
+                $"intervals: {summary.GetProperty("frames").GetInt32()}\n" +
+                $"average: {summary.GetProperty("average_fps").GetDouble():F2} FPS\n" +
+                $"1% low: {summary.GetProperty("low_1pct_fps").GetDouble():F2} FPS\n" +
+                $"p99 frame time: {summary.GetProperty("p99_ms").GetDouble():F2} ms\n" +
+                $"saved: {Text(doc.RootElement, "saved")}";
+        }
+        catch (Exception ex) when (ex is JsonException or System.Collections.Generic.KeyNotFoundException)
+        {
+            LiveStatus.Text = "The session ended but its result could not be read.";
+        }
+    }
+
+    private void PollLiveProgress()
+    {
+        if (_liveProgressFile is null || !File.Exists(_liveProgressFile))
+        {
+            return;
+        }
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(_liveProgressFile));
+            var root = doc.RootElement;
+            var intervals = root.GetProperty("intervals").GetInt32();
+            var elapsed = root.GetProperty("elapsed_ms").GetDouble() / 1000.0;
+            LiveCounter.Text = $"{intervals} intervals · {elapsed:F1} s";
+            var state = Text(root, "state");
+            if (state == "finished")
+            {
+                StopLiveTimer();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or JsonException)
+        {
+            // The core rewrites the file; a partially written read is simply retried next tick.
+        }
+    }
+
+    private void StopLiveTimer()
+    {
+        _liveTimer?.Stop();
+        _liveTimer = null;
+    }
+
+    private void LiveStop_Click(object sender, RoutedEventArgs e)
+    {
+        if (_liveStopFile is not null)
+        {
+            File.WriteAllText(_liveStopFile, "stop");
+            LiveStatus.Text = "Stop requested — the session ends after the current poll.";
+        }
+    }
+
+    // ---------------------------------------------------------------- database updates
+
+    private string? _pendingUpdate;
+
+    private async void DbChoose_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Choose a signed compatibility update",
+            Filter = "TaxPatcher database update (*.json)|*.json|All files (*.*)|*.*",
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+        await ShowUpdateDiffAsync(dialog.FileName);
+    }
+
+    private async Task ShowUpdateDiffAsync(string path)
+    {
+        var (json, error) = await _core.RunJsonAsync("db", "verify", path);
+        if (json is null)
+        {
+            _pendingUpdate = null;
+            DbActivateButton.IsEnabled = false;
+            DbStatus.Text = error;
+            DbDiff.Text = string.Empty;
+            return;
+        }
+        using (json)
+        {
+            var root = json.RootElement;
+            _pendingUpdate = path;
+            DbActivateButton.IsEnabled = true;
+            DbStatus.Text =
+                $"Verified against the pinned key. Version {root.GetProperty("version").GetInt32()}, " +
+                $"issued {Text(root, "issued")}, {root.GetProperty("records").GetInt32()} records. " +
+                "Nothing has been changed yet.";
+            DbDiff.Text = Text(root, "diff");
+        }
+    }
+
+    private async void DbActivate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate is null)
+        {
+            DbStatus.Text = "Choose and verify an update first.";
+            return;
+        }
+        var (json, error) = await _core.RunJsonAsync("db", "import", _pendingUpdate, "--activate");
+        if (json is null)
+        {
+            DbStatus.Text = error;
+            return;
+        }
+        using (json)
+        {
+            var state = json.RootElement.GetProperty("state");
+            DbStatus.Text =
+                $"Activated version {state.GetProperty("installed_version").GetInt32()}. " +
+                (state.GetProperty("has_previous").GetBoolean()
+                    ? "The previous snapshot is kept as previous.json."
+                    : "This is the first stored snapshot.");
+            DbActivateButton.IsEnabled = false;
+            _pendingUpdate = null;
+        }
+    }
+
+    private async void DbStatus_Click(object sender, RoutedEventArgs e)
+    {
+        var (json, error) = await _core.RunJsonAsync("db", "status");
+        if (json is null)
+        {
+            DbStatus.Text = error;
+            return;
+        }
+        using (json)
+        {
+            var root = json.RootElement;
+            if (root.TryGetProperty("state", out var state) && state.ValueKind == JsonValueKind.Object)
+            {
+                DbStatus.Text =
+                    $"Installed update version {state.GetProperty("installed_version").GetInt32()}; " +
+                    $"previous snapshot present: {root.GetProperty("previous_present").GetBoolean()}.";
+            }
+            else
+            {
+                DbStatus.Text = "No update has been activated; the bundled database is in use.";
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private static string Text(JsonElement element, string name) =>

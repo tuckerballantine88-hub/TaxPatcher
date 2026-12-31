@@ -103,9 +103,11 @@ jobs:
       - name: Stage release payload
         shell: pwsh
         run: |
-          cargo build --release --bin taxpatch
+          cargo build --release --bins
           dotnet publish desktop/TaxPatcher.Desktop/TaxPatcher.Desktop.csproj -c Release -r win-x64 --self-contained true -o installer/staging
           Copy-Item target/release/taxpatch.exe installer/staging/
+          Copy-Item target/release/taxpatch-broker.exe installer/staging/
+          Copy-Item target/release/taxpatcher-agent.exe installer/staging/
           Copy-Item compatibility/compat.json installer/staging/
 
       - name: Build installer

@@ -8,12 +8,15 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 
 use taxpatcher_core::bench::{self, Provenance};
+use taxpatcher_core::broker::{self, BrokerOp, GpuPreference, RequestDoc};
 use taxpatcher_core::compat::{CompatDb, ConfigFormat, GameRecord};
+use taxpatcher_core::dbupdate::{self, DbStore};
 use taxpatcher_core::engine::{self, PlanInput};
+use taxpatcher_core::etw;
 use taxpatcher_core::games;
 use taxpatcher_core::ini::IniDocument;
 use taxpatcher_core::model::{
-    HardwareProfile, OptimizationPlan, Preset, SettingValue,
+    now_unix, HardwareProfile, OptimizationPlan, Preset, SettingValue,
 };
 use taxpatcher_core::patch;
 use taxpatcher_core::policy::{self, Elevation, Operation, Request};
@@ -53,6 +56,8 @@ fn dispatch(args: &[String]) -> Cli {
         "vault" => cmd_vault(&args[1..]),
         "bench" => cmd_bench(&args[1..]),
         "patch" => cmd_patch(&args[1..]),
+        "db" => cmd_db(&args[1..]),
+        "elevate" => cmd_elevate(&args[1..]),
         "self-check" => cmd_self_check(),
         "version" => {
             println!(
@@ -83,6 +88,12 @@ fn print_help() {
     println!("  bench summarise --frames <csv|json> --target <fps> [--provenance measured|simulated]");
     println!("  bench compare <baseline.json> <candidate.json>");
     println!("  patch validate <file.taxpatch>");
+    println!("  bench live --pid <pid> [--seconds <n>] [--target <fps>] [--game <id>] [--progress <file>] [--stop-file <file>]");
+    println!("  db keygen | sign --seed <hex> --in <update.json> --out <signed.json>");
+    println!("  db verify <file> | import <file> [--activate] | status");
+    println!("  elevate power --scheme <guid> --plan <plan.json>");
+    println!("  elevate gpu-pref --exe <path> --preference high|power|default --plan <plan.json>");
+    println!("  elevate run <request.json> --approve <digest> | rollback --last | list");
     println!("  self-check");
 }
 
@@ -425,6 +436,65 @@ fn cmd_bench(args: &[String]) -> Cli {
             let comparison = bench::compare(&baseline, &candidate);
             print_json(&comparison, pretty(args))
         }
+        "live" => {
+            let pid: u32 = flag(args, "--pid").ok_or("bench live needs --pid <process id>")?.parse()?;
+            let seconds: u32 = flag(args, "--seconds").and_then(|s| s.parse().ok()).unwrap_or(60);
+            let target: u32 = flag(args, "--target").and_then(|s| s.parse().ok()).unwrap_or(60);
+            let game_id = flag(args, "--game").unwrap_or("unknown");
+            let build = flag(args, "--build").unwrap_or("unknown");
+
+            // TaxShield still applies: a record that does not permit measurement blocks the run.
+            let database = db()?;
+            if let Some(record) = database.find(game_id) {
+                policy::review(Request {
+                    record,
+                    build,
+                    operation: Operation::StartBenchmark,
+                    approved: true,
+                })?;
+            }
+
+            let progress = flag(args, "--progress").map(PathBuf::from);
+            let stop_file = flag(args, "--stop-file").map(PathBuf::from);
+            let frames = etw::capture(pid, seconds, progress.as_deref(), stop_file.as_deref())?;
+            if frames.is_empty() {
+                return Err(
+                    "no presentation events were recorded for that process; nothing is reported rather than a guess"
+                        .into(),
+                );
+            }
+            let summary = bench::summarize(&frames, target)?;
+            let verdict = bench::evaluate(&summary, target);
+            let record = bench::RunRecord {
+                format_version: 1,
+                label: "live ETW session".into(),
+                provenance: Provenance::Measured,
+                captured_unix: now_unix(),
+                game_id: game_id.to_string(),
+                game_build: build.to_string(),
+                hardware_fingerprint: engine::hardware_fingerprint(&scan::detect().hardware),
+                config_digest: "current".into(),
+                target_fps: target,
+                summary: summary.clone(),
+                notes: vec![
+                    "rendered presentation intervals read from the DXGI/D3D9 Present events of one process through a real-time ETW session; generated frames are not counted"
+                        .into(),
+                ],
+            };
+            let dir = root_from(args).join("bench");
+            std::fs::create_dir_all(&dir)?;
+            let path = dir.join(format!("{}-live.json", now_unix()));
+            std::fs::write(&path, serde_json::to_string_pretty(&record)?)?;
+            print_json(
+                &serde_json::json!({
+                    "record": record,
+                    "verdict": verdict,
+                    "intervals": frames.len(),
+                    "saved": path.display().to_string(),
+                }),
+                pretty(args),
+            )
+        }
         other => Err(format!("unknown bench subcommand '{other}'").into()),
     }
 }
@@ -556,4 +626,328 @@ fn cmd_self_check() -> Cli {
 
     let _ = std::fs::remove_dir_all(&dir);
     print_json(&serde_json::json!({ "checks": checks }), true)
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Signed compatibility-database updates
+// ---------------------------------------------------------------------------------------------
+
+fn cmd_db(args: &[String]) -> Cli {
+    let Some(sub) = positional(args).first().copied() else {
+        return Err("db needs keygen, sign, verify, import or status".into());
+    };
+    match sub {
+        "keygen" => {
+            let key = ed25519_dalek::SigningKey::generate(&mut rand_core::OsRng);
+            print_json(
+                &serde_json::json!({
+                    "seed_hex": dbupdate::encode_hex(&key.to_bytes()),
+                    "public_key_hex": dbupdate::encode_hex(key.verifying_key().as_bytes()),
+                    "note": "keep the seed offline; pin the public key in src/dbupdate.rs for a release",
+                }),
+                pretty(args),
+            )
+        }
+        "sign" => {
+            let seed_hex = flag(args, "--seed").ok_or("db sign needs --seed <hex>")?;
+            let input = flag(args, "--in").ok_or("db sign needs --in <update.json>")?;
+            let output = flag(args, "--out").ok_or("db sign needs --out <signed.json>")?;
+            let seed_vec = dbupdate::decode_hex(seed_hex).ok_or("seed is not hexadecimal")?;
+            let seed: [u8; 32] = seed_vec
+                .as_slice()
+                .try_into()
+                .map_err(|_| "seed must be 32 bytes")?;
+            let payload: dbupdate::UpdatePayload =
+                serde_json::from_str(&std::fs::read_to_string(input)?)?;
+            let signed = dbupdate::sign(&payload, &seed);
+            std::fs::write(output, serde_json::to_string_pretty(&signed)?)?;
+            print_json(
+                &serde_json::json!({
+                    "signed": output,
+                    "public_key_hex": dbupdate::public_key_hex(&seed),
+                    "pinned_key_hex": dbupdate::PINNED_PUBLIC_KEY_HEX,
+                }),
+                pretty(args),
+            )
+        }
+        "verify" => {
+            let file = positional(args)
+                .get(1)
+                .copied()
+                .ok_or("db verify needs a signed update file")?;
+            let payload = dbupdate::verify(&std::fs::read_to_string(file)?, dbupdate::PINNED_PUBLIC_KEY_HEX)?;
+            let bundled = db()?;
+            let changes = dbupdate::diff(&bundled, &payload.db);
+            print_json(
+                &serde_json::json!({
+                    "verified": true,
+                    "version": payload.version,
+                    "issued": payload.issued,
+                    "mechanisms": payload.mechanisms,
+                    "records": payload.db.games.len(),
+                    "diff": dbupdate::render_diff(&changes),
+                }),
+                pretty(args),
+            )
+        }
+        "import" => {
+            let file = positional(args)
+                .get(1)
+                .copied()
+                .ok_or("db import needs a signed update file")?;
+            let payload =
+                dbupdate::verify(&std::fs::read_to_string(file)?, dbupdate::PINNED_PUBLIC_KEY_HEX)?;
+            let store = DbStore::open(&root_from(args))?;
+            let installed = store.state().map(|s| s.installed_version).unwrap_or(0);
+            if payload.version <= installed {
+                return Err(format!(
+                    "update version {} is not above the installed version {installed}",
+                    payload.version
+                )
+                .into());
+            }
+            let bundled = db()?;
+            let changes = dbupdate::diff(&bundled, &payload.db);
+            let rendered = dbupdate::render_diff(&changes);
+            if has(args, "--activate") {
+                let state = store.activate(&payload)?;
+                print_json(
+                    &serde_json::json!({
+                        "activated": true,
+                        "state": state,
+                        "diff": rendered,
+                    }),
+                    pretty(args),
+                )
+            } else {
+                print_json(
+                    &serde_json::json!({
+                        "activated": false,
+                        "would_install_version": payload.version,
+                        "installed_version": installed,
+                        "diff": rendered,
+                        "next": "run again with --activate to install this snapshot",
+                    }),
+                    pretty(args),
+                )
+            }
+        }
+        "status" => {
+            let store = DbStore::open(&root_from(args))?;
+            print_json(
+                &serde_json::json!({
+                    "state": store.state(),
+                    "active_present": store.dir().join("active.json").exists(),
+                    "previous_present": store.dir().join("previous.json").exists(),
+                    "pinned_key_hex": dbupdate::PINNED_PUBLIC_KEY_HEX,
+                }),
+                pretty(args),
+            )
+        }
+        other => Err(format!("unknown db subcommand '{other}'").into()),
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Elevated operations
+// ---------------------------------------------------------------------------------------------
+
+fn plan_digest_from(args: &[String]) -> Result<String, Box<dyn Error>> {
+    let path = flag(args, "--plan").ok_or("this command needs --plan <plan.json>")?;
+    let plan: OptimizationPlan = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+    Ok(engine::plan_digest(&plan))
+}
+
+fn prepare_request(op: BrokerOp, plan_digest: String, root: &Path, pretty: bool) -> Cli {
+    let before = broker::read_before(&op)?;
+    let doc = RequestDoc::new(op, plan_digest, before);
+    broker::validate(&doc).map_err(|e| format!("invalid request: {e}"))?;
+    let dir = root.join("broker").join("requests");
+    std::fs::create_dir_all(&dir)?;
+    let path = dir.join(format!("{}-{}.json", now_unix(), std::process::id()));
+    std::fs::write(&path, serde_json::to_string_pretty(&doc)?)?;
+    print_json(
+        &serde_json::json!({
+            "request": path.display().to_string(),
+            "digest": doc.digest(),
+            "diff": broker::describe(&doc.op, doc.expected_before.as_deref()),
+            "next": format!("taxpatch elevate run \"{}\" --approve {}", path.display(), doc.digest()),
+        }),
+        pretty,
+    )
+}
+
+fn cmd_elevate(args: &[String]) -> Cli {
+    let Some(sub) = positional(args).first().copied() else {
+        return Err("elevate needs power, gpu-pref, run, rollback or list".into());
+    };
+    let root = root_from(args);
+    match sub {
+        "power" => {
+            let scheme = flag(args, "--scheme").ok_or("elevate power needs --scheme <guid>")?;
+            let digest = plan_digest_from(args)?;
+            prepare_request(
+                BrokerOp::PowerSchemeSet { scheme: scheme.to_string() },
+                digest,
+                &root,
+                pretty(args),
+            )
+        }
+        "gpu-pref" => {
+            let exe = flag(args, "--exe").ok_or("elevate gpu-pref needs --exe <path>")?;
+            let preference = GpuPreference::parse(flag(args, "--preference").unwrap_or("default"))
+                .ok_or("preference must be high, power or default")?;
+            let digest = plan_digest_from(args)?;
+            prepare_request(
+                BrokerOp::GraphicsPreferenceSet { exe: exe.to_string(), preference },
+                digest,
+                &root,
+                pretty(args),
+            )
+        }
+        "run" => {
+            let file = positional(args)
+                .get(1)
+                .copied()
+                .ok_or("elevate run needs a request file")?;
+            let approve = flag(args, "--approve").ok_or("elevate run needs --approve <digest>")?;
+            let broker_exe = broker_binary();
+            let broker_args = vec![
+                "run".to_string(),
+                file.to_string(),
+                "--approve".to_string(),
+                approve.to_string(),
+                "--root".to_string(),
+                root.display().to_string(),
+            ];
+            let code = launch_elevated(&broker_exe, &broker_args)?;
+            Ok(code)
+        }
+        "rollback" => {
+            let target = if has(args, "--last") {
+                "--last".to_string()
+            } else {
+                positional(args)
+                    .get(1)
+                    .copied()
+                    .ok_or("elevate rollback needs --last or a record id")?
+                    .to_string()
+            };
+            let broker_exe = broker_binary();
+            let broker_args = vec![
+                "rollback".to_string(),
+                target,
+                "--root".to_string(),
+                root.display().to_string(),
+            ];
+            let code = launch_elevated(&broker_exe, &broker_args)?;
+            Ok(code)
+        }
+        "list" => {
+            let records = broker::BrokerRecord::list(&root.join("broker"));
+            print_json(&serde_json::to_value(&records)?, pretty(args))
+        }
+        other => Err(format!("unknown elevate subcommand '{other}'").into()),
+    }
+}
+
+fn broker_binary() -> PathBuf {
+    let name = if cfg!(windows) { "taxpatch-broker.exe" } else { "taxpatch-broker" };
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join(name)))
+        .unwrap_or_else(|| PathBuf::from(name))
+}
+
+#[cfg(windows)]
+fn launch_elevated(broker: &Path, args: &[String]) -> Result<i32, String> {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct ShellExecuteInfoW {
+        cb_size: u32,
+        f_mask: u32,
+        hwnd: isize,
+        lp_verb: *const u16,
+        lp_file: *const u16,
+        lp_parameters: *const u16,
+        lp_directory: *const u16,
+        n_show: i32,
+        h_inst_app: isize,
+        lp_id_list: *mut c_void,
+        lp_class: *const u16,
+        hkey_class: isize,
+        dw_hot_key: u32,
+        h_icon: isize,
+        h_process: isize,
+    }
+
+    #[link(name = "shell32")]
+    extern "system" {
+        fn ShellExecuteExW(info: *mut ShellExecuteInfoW) -> i32;
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn WaitForSingleObject(handle: isize, milliseconds: u32) -> u32;
+        fn GetExitCodeProcess(handle: isize, code: *mut u32) -> i32;
+        fn CloseHandle(handle: isize) -> i32;
+    }
+
+    if !broker.exists() {
+        return Err(format!("the broker was not found next to this program: {}", broker.display()));
+    }
+    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain(std::iter::once(0)).collect() };
+    let verb = wide("runas");
+    let file = wide(&broker.to_string_lossy());
+    let parameters: Vec<String> = args
+        .iter()
+        .map(|a| {
+            if a.contains(' ') {
+                format!("\"{a}\"")
+            } else {
+                a.clone()
+            }
+        })
+        .collect();
+    let parameters = wide(&parameters.join(" "));
+
+    let mut info = ShellExecuteInfoW {
+        cb_size: std::mem::size_of::<ShellExecuteInfoW>() as u32,
+        f_mask: 0x0000_0040, // SEE_MASK_NOCLOSEPROCESS
+        hwnd: 0,
+        lp_verb: verb.as_ptr(),
+        lp_file: file.as_ptr(),
+        lp_parameters: parameters.as_ptr(),
+        lp_directory: std::ptr::null(),
+        n_show: 1,
+        h_inst_app: 0,
+        lp_id_list: std::ptr::null_mut(),
+        lp_class: std::ptr::null(),
+        hkey_class: 0,
+        dw_hot_key: 0,
+        h_icon: 0,
+        h_process: 0,
+    };
+    let launched = unsafe { ShellExecuteExW(&mut info) };
+    if launched == 0 || info.h_process == 0 {
+        return Err("elevation was cancelled or refused".into());
+    }
+    unsafe { WaitForSingleObject(info.h_process, 0xFFFF_FFFF) };
+    let mut code: u32 = 1;
+    unsafe { GetExitCodeProcess(info.h_process, &mut code) };
+    unsafe { CloseHandle(info.h_process) };
+    Ok(code as i32)
+}
+
+#[cfg(not(windows))]
+fn launch_elevated(broker: &Path, args: &[String]) -> Result<i32, String> {
+    if !broker.exists() {
+        return Err(format!("the broker was not found next to this program: {}", broker.display()));
+    }
+    let status = std::process::Command::new(broker)
+        .args(args)
+        .status()
+        .map_err(|e| e.to_string())?;
+    Ok(status.code().unwrap_or(1))
 }

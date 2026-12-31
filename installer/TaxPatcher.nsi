@@ -101,11 +101,11 @@ Section ".taxpatch file association" SEC_ASSOC
 SectionEnd
 
 Section "Start with Windows (optional)" SEC_STARTUP
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "TaxPatcher" '"$INSTDIR\TaxPatcher.exe" --background'
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "TaxPatcherAgent" '"$INSTDIR\taxpatcher-agent.exe" --background'
 SectionEnd
 
 Section /o "Start with Windows (disabled)" SEC_NOSTARTUP
-  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "TaxPatcher"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "TaxPatcherAgent"
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
@@ -133,6 +133,7 @@ Section "Uninstall"
   keep_data:
 
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "TaxPatcher"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "TaxPatcherAgent"
   DeleteRegKey HKCR "TaxPatcher.Package"
   DeleteRegKey HKCR ".taxpatch"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\TaxPatcher"
