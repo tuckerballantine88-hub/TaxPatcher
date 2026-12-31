@@ -98,5 +98,6 @@ jobs:
               --title "TaxPatcher $tag" --notes-file docs/release-notes.md --latest
           } else {
             gh release upload $tag installer/out/TaxPatcher_Setup.exe installer/out/TaxPatcher-source.zip installer/out/SHA256SUMS.txt --clobber
+            gh release edit $tag --notes-file docs/release-notes.md
           }
           if ($LASTEXITCODE -ne 0) { throw "release publication failed" }
