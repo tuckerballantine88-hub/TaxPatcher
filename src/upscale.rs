@@ -104,7 +104,7 @@ pub fn find_window(title: &str) -> Option<i64> {
 mod win {
     use super::*;
     use std::time::{Duration, Instant};
-    use windows::core::{factory, Interface, PCWSTR};
+    use windows::core::{factory, ComInterface, PCWSTR};
     use windows::Graphics::Capture::{Direct3D11CaptureFramePool, GraphicsCaptureItem};
     use windows::Graphics::DirectX::Direct3D11::{IDirect3DDevice, IDirect3DDxgiInterfaceAccess};
     use windows::Graphics::DirectX::DirectXPixelFormat;
@@ -201,7 +201,7 @@ mod win {
 
     pub fn find_window(title: &str) -> Option<i64> {
         let wide_title = wide(title);
-        let hwnd = unsafe { FindWindowW(PCWSTR::null(), PCWSTR(wide_title.as_ptr())) }.ok()?;
+        let hwnd = unsafe { FindWindowW(PCWSTR::null(), PCWSTR(wide_title.as_ptr())) };
         if hwnd.0 == 0 {
             None
         } else {
@@ -306,7 +306,7 @@ mod win {
             Width: ow,
             Height: oh,
             Format: DXGI_FORMAT_B8G8R8A8_UNORM,
-            Stereo: false,
+            Stereo: false.into(),
             SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
             BufferCount: 2,
@@ -334,7 +334,7 @@ mod win {
             Format: DXGI_FORMAT_B8G8R8A8_UNORM,
             SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
             Usage: D3D11_USAGE_DEFAULT,
-            BindFlags: D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0,
+            BindFlags: (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0) as u32,
             CPUAccessFlags: 0,
             MiscFlags: 0,
         };
