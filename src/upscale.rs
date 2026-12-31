@@ -108,7 +108,7 @@ mod win {
     use windows::Graphics::Capture::{Direct3D11CaptureFramePool, GraphicsCaptureItem};
     use windows::Graphics::DirectX::Direct3D11::{IDirect3DDevice, IDirect3DDxgiInterfaceAccess};
     use windows::Graphics::DirectX::DirectXPixelFormat;
-    use windows::Win32::Foundation::{HMODULE, HWND};
+    use windows::Win32::Foundation::{HINSTANCE, HMODULE, HWND};
     use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
     use windows::Win32::Graphics::Direct3D11::{
         D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11PixelShader, ID3D11RenderTargetView,
@@ -130,9 +130,9 @@ mod win {
     use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop;
     use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DefWindowProcW, DispatchMessageW, FindWindowW, GetMessageW, IsWindow, PeekMessageW,
-        RegisterClassExW, TranslateMessage, HBRUSH, HCURSOR, HICON, HMENU, HINSTANCE, MSG, PM_REMOVE,
-        WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP, WS_VISIBLE,
+        CreateWindowExW, DefWindowProcW, DispatchMessageW, FindWindowW, IsWindow, PeekMessageW, RegisterClassExW,
+        TranslateMessage, MSG, PM_REMOVE, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSEXW, WS_EX_NOACTIVATE,
+        WS_EX_TOOLWINDOW, WS_POPUP, WS_VISIBLE,
     };
 
     const VS_BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/upscale_vs.cso"));
@@ -159,12 +159,12 @@ mod win {
             cbClsExtra: 0,
             cbWndExtra: 0,
             hInstance: HINSTANCE(instance.0),
-            hIcon: HICON::default(),
-            hCursor: HCURSOR::default(),
-            hbrBackground: HBRUSH::default(),
+            hIcon: Default::default(),
+            hCursor: Default::default(),
+            hbrBackground: Default::default(),
             lpszMenuName: PCWSTR::null(),
             lpszClassName: PCWSTR(class_name.as_ptr()),
-            hIconSm: HICON::default(),
+            hIconSm: Default::default(),
         };
         unsafe { RegisterClassExW(&class) };
         let hwnd = unsafe {
@@ -177,8 +177,8 @@ mod win {
                 80,
                 width,
                 height,
-                HWND::default(),
-                HMENU::default(),
+                None,
+                None,
                 HINSTANCE(instance.0),
                 None,
             )
@@ -266,7 +266,6 @@ mod win {
         )
         .map_err(|e| e.to_string())?;
         let session = pool.CreateCaptureSession(&item).map_err(|e| e.to_string())?;
-        let _ = session.SetIsCursorCaptureEnabled(false);
         session.StartCapture().map_err(|e| e.to_string())?;
 
         // Shaders (precompiled by build.rs).
@@ -275,10 +274,10 @@ mod win {
         let mut bicubic_ps: Option<ID3D11PixelShader> = None;
         let mut sharp_ps: Option<ID3D11PixelShader> = None;
         unsafe {
-            device.CreateVertexShader(VS_BYTES, None, &mut vs).map_err(|e| e.to_string())?;
-            device.CreatePixelShader(BASIC_BYTES, None, &mut basic_ps).map_err(|e| e.to_string())?;
-            device.CreatePixelShader(BICUBIC_BYTES, None, &mut bicubic_ps).map_err(|e| e.to_string())?;
-            device.CreatePixelShader(SHARP_BYTES, None, &mut sharp_ps).map_err(|e| e.to_string())?;
+            device.CreateVertexShader(VS_BYTES, None, Some(&mut vs)).map_err(|e| e.to_string())?;
+            device.CreatePixelShader(BASIC_BYTES, None, Some(&mut basic_ps)).map_err(|e| e.to_string())?;
+            device.CreatePixelShader(BICUBIC_BYTES, None, Some(&mut bicubic_ps)).map_err(|e| e.to_string())?;
+            device.CreatePixelShader(SHARP_BYTES, None, Some(&mut sharp_ps)).map_err(|e| e.to_string())?;
         }
         let vs = vs.ok_or("vertex shader")?;
         let basic_ps = basic_ps.ok_or("basic pixel shader")?;
@@ -298,7 +297,7 @@ mod win {
             MaxLOD: f32::MAX,
         };
         let mut sampler: Option<ID3D11SamplerState> = None;
-        unsafe { device.CreateSamplerState(&sampler_desc, &mut sampler) }.map_err(|e| e.to_string())?;
+        unsafe { device.CreateSamplerState(&sampler_desc, Some(&mut sampler)) }.map_err(|e| e.to_string())?;
         let sampler = sampler.ok_or("sampler state")?;
 
         let hwnd = create_output_window(ow as i32, oh as i32)?;
@@ -320,7 +319,7 @@ mod win {
             .map_err(|e| e.to_string())?;
         let backbuffer: ID3D11Texture2D = unsafe { swap.GetBuffer(0) }.map_err(|e| e.to_string())?;
         let mut back_rtv: Option<ID3D11RenderTargetView> = None;
-        unsafe { device.CreateRenderTargetView(&backbuffer, None, &mut back_rtv) }
+        unsafe { device.CreateRenderTargetView(&backbuffer, None, Some(&mut back_rtv)) }
             .map_err(|e| e.to_string())?;
         let back_rtv = back_rtv.ok_or("back buffer view")?;
 
@@ -340,13 +339,13 @@ mod win {
             MiscFlags: 0,
         };
         let mut intermediate: Option<ID3D11Texture2D> = None;
-        unsafe { device.CreateTexture2D(&texture_desc, None, &mut intermediate) }
+        unsafe { device.CreateTexture2D(&texture_desc, None, Some(&mut intermediate)) }
             .map_err(|e| e.to_string())?;
         let intermediate = intermediate.ok_or("intermediate target")?;
         unsafe {
-            device.CreateRenderTargetView(&intermediate, None, &mut inter_rtv)
+            device.CreateRenderTargetView(&intermediate, None, Some(&mut inter_rtv))
                 .map_err(|e| e.to_string())?;
-            device.CreateShaderResourceView(&intermediate, None, &mut inter_srv)
+            device.CreateShaderResourceView(&intermediate, None, Some(&mut inter_srv))
                 .map_err(|e| e.to_string())?;
         }
         let inter_rtv = inter_rtv.ok_or("intermediate view")?;
@@ -405,14 +404,14 @@ mod win {
 
             let frame_start = Instant::now();
             let mut frame_srv: Option<ID3D11ShaderResourceView> = None;
-            unsafe { device.CreateShaderResourceView(&texture, None, &mut frame_srv) }
+            unsafe { device.CreateShaderResourceView(&texture, None, Some(&mut frame_srv)) }
                 .map_err(|e| e.to_string())?;
             let frame_srv = frame_srv.ok_or("frame view")?;
             captured += 1;
             last_frame_at = Instant::now();
 
             unsafe {
-                context.RSSetViewports(&[viewport]);
+                context.RSSetViewports(Some(&[viewport]));
                 context.IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
                 context.VSSetShader(&vs, None);
                 context.PSSetSamplers(0, Some(&[Some(sampler.clone())]));
