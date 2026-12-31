@@ -2,7 +2,7 @@
 name = "taxpatcher-core"
 version = "1.0.0"
 edition = "2021"
-rust-version = "1.82"
+rust-version = "1.85"
 license = "Apache-2.0"
 description = "TaxPatcher core engine: hardware-adaptive, reversible, offline game optimization"
 repository = "https://github.com/tuckerballantine88-hub/TaxPatcher"
