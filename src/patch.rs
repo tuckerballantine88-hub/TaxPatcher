@@ -308,8 +308,9 @@ mod tests {
             None,
         );
         let sealed = seal(&payload);
-        // Change one digit of one value without recomputing the digest.
-        let tampered = sealed.replacen("\"value\":1", "\"value\":0", 1);
+        // Change one digit of one value without recomputing the digest. `seal` pretty-prints, so
+        // the separator after the key is a colon and a space.
+        let tampered = sealed.replacen("\"value\": 1", "\"value\": 0", 1);
         assert_ne!(sealed, tampered, "tamper step must change the document");
         assert!(matches!(parse(&tampered, &db), Err(PatchError::DigestMismatch)));
     }

@@ -257,7 +257,8 @@ mod tests {
         assert!(rendered.contains("; keep me\r\n"));
         assert!(rendered.contains("TextureQuality = 2\r\n"));
         assert!(rendered.contains("[Audio]\r\nVolume=80\r\n"));
-        assert_eq!(rendered.matches("\r\n").count(), 6);
+        // Seven line endings in, seven out: every original terminator survives.
+        assert_eq!(rendered.matches("\r\n").count(), 7);
     }
 
     #[test]

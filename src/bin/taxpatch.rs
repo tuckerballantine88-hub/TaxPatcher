@@ -294,7 +294,14 @@ fn cmd_apply(args: &[String]) -> Cli {
             document.set(&config.section, &record_key(record, &change.setting_id)?, &new_text)?;
             let rendered = document.render();
             let staged = vault.stage(&mut tx, &target)?;
-            vault.write(&mut tx, &staged, &change.setting_id, before, &new_text, &rendered)?;
+            vault.write(
+                &mut tx,
+                &staged,
+                &change.setting_id,
+                before.clone(),
+                &new_text,
+                &rendered,
+            )?;
             applied.push(serde_json::json!({
                 "setting": change.setting_id,
                 "key": record_key(record, &change.setting_id)?,
