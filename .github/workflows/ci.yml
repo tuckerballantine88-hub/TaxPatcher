@@ -109,7 +109,10 @@ jobs:
           Copy-Item compatibility/compat.json installer/staging/
 
       - name: Build installer
-        run: makensis installer/TaxPatcher.nsi
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer/out | Out-Null
+          makensis installer/TaxPatcher.nsi
 
       - name: Checksums
         shell: pwsh

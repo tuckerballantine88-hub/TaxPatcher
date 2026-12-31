@@ -100,7 +100,7 @@ pub enum Elevation {
     Machine,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Denial {
     pub code: &'static str,
     pub message: String,

@@ -49,7 +49,10 @@ jobs:
           Copy-Item THIRD_PARTY_NOTICES.md installer/staging/
 
       - name: Build installer
-        run: makensis installer/TaxPatcher.nsi
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer/out | Out-Null
+          makensis installer/TaxPatcher.nsi
 
       - name: Checksums and source archive
         shell: pwsh

@@ -230,7 +230,7 @@ impl SettingCategory {
 
 /// The permitted domain of a setting. A value outside its domain is rejected by TaxShield,
 /// not clamped: silently clamping would apply a change the user never approved.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SettingKind {
     /// Ordered quality level, `min..=max`, where a higher level costs more.
@@ -264,7 +264,7 @@ impl SettingKind {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
 pub enum SettingValue {
     Quality(u8),

@@ -142,8 +142,8 @@ impl IniDocument {
             }
         };
 
-        let original = &self.lines[index];
-        let (body, eol) = split_terminator(original);
+        let original = self.lines[index].clone();
+        let (body, eol) = split_terminator(&original);
         let eq = body.find('=').expect("occurrence was parsed from a key/value line");
         let key_part = &body[..eq];
         let after_eq = &body[eq + 1..];
